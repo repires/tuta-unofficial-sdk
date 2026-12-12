@@ -880,6 +880,14 @@ cargo fmt -p tuta-unofficial-sdk -p tuta-helper -p tuta-ffi -p tuta-ffi-bindgen 
 cargo deny check
 ```
 
+CI runs these checks on every pull request (`ci.yml`), plus
+`actions-security.yml`: `gh actions-lock --verify` compares the workflows
+with the pins in `.github/workflows/actions.lock`, and zizmor lints the
+workflows. A pull request that adds or bumps an action fails until
+`actions.lock` has its entry. Once a day, `advisories.yml` runs cargo-deny's
+advisory check against `Cargo.lock` and the release check (see
+[Packaging](#packaging)).
+
 `git submodule update --init --recursive` fetches the submodules of an
 existing clone. `prepare.sh` is a quick no-op when `prepared/` is current;
 run it again after updating the submodule or `sdk-patches/`.
@@ -943,6 +951,18 @@ The Android library is built by `android/` (see
 JVM tests and attaches `tuta-sdk-android-X.Y.Z.aar` and
 `tuta-sdk-android-X.Y.Z-maven.zip` to the GitHub release. The version is the
 Cargo workspace's, read by the Gradle build.
+
+A merged security fix protects nobody until it is in a release. The daily
+run of `.github/workflows/advisories.yml` (job "security fixes waiting for a
+release") fails when a commit on `main` whose title starts with
+`fix(security)`, or starts with `fix` and names an advisory (`RUSTSEC-…`,
+`GHSA-…`, `CVE-…`), has waited more than 7 days in no `v*` tag. Title a
+security fix that way, or the check does not see it. A red run lists every
+such commit, so it says which fixes the next release must carry. The check
+does not run on pull requests; to check before a release, run the workflow
+by hand (Actions → advisories → Run workflow). The script it runs lives in
+`tuna-os/gtk-office-suite` (`tools/release`), pinned by commit in the
+workflow.
 
 ## Patches policy
 
